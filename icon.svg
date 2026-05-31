@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#A8E6CF"/>
+  <!-- leaves -->
+  <path d="M256 300 C170 280 122 214 138 178 C198 182 240 234 256 296 Z" fill="#FFF8EF"/>
+  <path d="M256 300 C342 280 390 214 374 178 C314 182 272 234 256 296 Z" fill="#E8FBF2"/>
+  <rect x="246" y="250" width="20" height="80" rx="10" fill="#7FD4B4"/>
+  <!-- face bulb -->
+  <ellipse cx="256" cy="320" rx="120" ry="110" fill="#FFF8EF"/>
+  <circle cx="224" cy="312" r="12" fill="#5C5C5C"/>
+  <circle cx="288" cy="312" r="12" fill="#5C5C5C"/>
+  <ellipse cx="196" cy="338" rx="16" ry="9" fill="#FFB6C1"/>
+  <ellipse cx="316" cy="338" rx="16" ry="9" fill="#FFB6C1"/>
+  <path d="M232 342 q24 24 48 0" stroke="#E59" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <!-- drop -->
+  <path d="M400 120 c0 22 -16 34 -16 50 a16 16 0 0 0 32 0 c0 -16 -16 -28 -16 -50 Z" fill="#BDE0FE"/>
+</svg>

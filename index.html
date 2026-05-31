@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#A8E6CF" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="รดน้ำน้อง" />
+<title>รดน้ำน้องหน่อย 💧</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #FFF8EF;
+    --primary: #A8E6CF;
+    --primary-deep: #7FD4B4;
+    --secondary: #FFB6C1;
+    --accent: #BDE0FE;
+    --text: #5C5C5C;
+    --text-soft: #9A9A9A;
+    --white: #FFFFFF;
+    --shadow: 0 8px 24px rgba(168, 230, 207, 0.35);
+    --shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.06);
+  }
+
+  /* theme variants */
+  body[data-theme="pink"]  { --primary:#FFB6C1; --primary-deep:#F595A5; --accent:#FFD6E0; }
+  body[data-theme="blue"]  { --primary:#BDE0FE; --primary-deep:#93C5FD; --accent:#D8ECFF; }
+  body[data-theme="yellow"]{ --primary:#FDE9A8; --primary-deep:#F5D97A; --accent:#FFF4CC; }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  html, body { height:100%; }
+
+  body {
+    font-family:'Mali', sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    overflow:hidden;
+    transition:background .4s ease;
+  }
+
+  /* phone frame */
+  #app {
+    width:100%;
+    max-width:430px;
+    height:100vh;
+    max-height:932px;
+    background:var(--bg);
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    box-shadow:0 0 60px rgba(0,0,0,.08);
+  }
+  @media (min-width:480px){
+    #app { border-radius:38px; height:92vh; margin:auto; border:10px solid #fff; box-shadow:0 30px 80px rgba(0,0,0,.18); }
+  }
+
+  /* floating background blobs */
+  .blob { position:absolute; border-radius:50%; filter:blur(8px); opacity:.4; pointer-events:none; z-index:0; }
+  .blob.b1 { width:160px;height:160px;background:var(--accent); top:-40px; right:-30px; }
+  .blob.b2 { width:120px;height:120px;background:var(--secondary); bottom:120px; left:-40px; opacity:.3; }
+
+  .screen {
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    padding:28px 24px;
+    opacity:0; transform:translateX(30px) scale(.98);
+    pointer-events:none;
+    transition:opacity .35s ease, transform .35s ease;
+    overflow-y:auto;
+    z-index:1;
+  }
+  .screen.active { opacity:1; transform:none; pointer-events:auto; }
+  .screen::-webkit-scrollbar { width:0; }
+
+  h1,h2 { font-weight:700; }
+  .center { text-align:center; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    font-family:inherit; font-size:19px; font-weight:600;
+    border:none; cursor:pointer; width:100%;
+    padding:18px; border-radius:26px;
+    background:var(--primary); color:#3a5a4d;
+    box-shadow:var(--shadow);
+    transition:transform .12s ease, box-shadow .2s ease, background .3s;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn:active { transform:scale(.95); }
+  .btn.secondary { background:var(--white); color:var(--text); box-shadow:var(--shadow-soft); }
+  .btn.ghost { background:transparent; box-shadow:none; color:var(--text-soft); font-weight:500; }
+
+  .option {
+    font-family:inherit; font-size:18px; font-weight:500;
+    border:3px solid transparent; cursor:pointer;
+    width:100%; padding:18px; border-radius:24px; margin-bottom:12px;
+    background:var(--white); color:var(--text);
+    box-shadow:var(--shadow-soft);
+    transition:transform .12s, border-color .2s, background .2s;
+  }
+  .option:active { transform:scale(.97); }
+  .option.selected { border-color:var(--primary-deep); background:var(--accent); }
+
+  input[type="text"], input[type="time"] {
+    font-family:inherit; font-size:20px; width:100%;
+    padding:16px 20px; border-radius:22px; border:3px solid var(--accent);
+    background:var(--white); color:var(--text); outline:none; text-align:center;
+    transition:border-color .2s;
+  }
+  input:focus { border-color:var(--primary-deep); }
+
+  .pill-row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .pill {
+    font-family:inherit; font-size:16px; font-weight:500;
+    padding:12px 20px; border-radius:20px; border:3px solid transparent;
+    background:var(--white); cursor:pointer; box-shadow:var(--shadow-soft);
+    color:var(--text); transition:.15s;
+  }
+  .pill.selected { border-color:var(--primary-deep); background:var(--accent); }
+  .pill:active { transform:scale(.95); }
+
+  /* ---------- onboarding ---------- */
+  .ob-step { flex:1; display:flex; flex-direction:column; justify-content:center; gap:22px; }
+  .ob-emoji { font-size:72px; text-align:center; animation:bob 2.4s ease-in-out infinite; }
+  .ob-title { font-size:25px; text-align:center; line-height:1.5; }
+  .ob-sub { font-size:15px; text-align:center; color:var(--text-soft); }
+  .dots { display:flex; gap:8px; justify-content:center; margin-bottom:18px; }
+  .dot { width:9px;height:9px;border-radius:50%;background:#e6ddd0;transition:.3s; }
+  .dot.on { background:var(--primary-deep); width:26px; border-radius:6px; }
+
+  /* ---------- plant character ---------- */
+  .plant-stage {
+    flex:1; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:6px; position:relative; min-height:0;
+  }
+  .plant-wrap { position:relative; width:220px; height:240px; }
+  .pot { position:absolute; bottom:0; left:50%; transform:translateX(-50%); }
+  .plant-svg { display:block; }
+  .plant-svg .leaf { transform-origin:50% 100%; transition:transform .5s ease; }
+  .floatA { animation:bob 3s ease-in-out infinite; }
+
+  /* drifting hearts */
+  .fx-heart, .fx-drop {
+    position:absolute; font-size:30px; pointer-events:none; z-index:5;
+    left:50%; bottom:120px; opacity:0;
+  }
+
+  .mood-text { font-size:20px; text-align:center; line-height:1.5; min-height:30px; }
+  .plant-name { font-size:27px; font-weight:700; text-align:center; }
+  .next-water { font-size:15px; color:var(--text-soft); text-align:center; }
+
+  .hearts-bar {
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    background:var(--white); padding:12px 20px; border-radius:22px;
+    box-shadow:var(--shadow-soft); font-size:16px; font-weight:600; color:var(--secondary);
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .topbar h2 { font-size:22px; }
+  .icon-btn {
+    background:var(--white); border:none; width:46px; height:46px; border-radius:16px;
+    font-size:20px; cursor:pointer; box-shadow:var(--shadow-soft); color:var(--text);
+  }
+  .icon-btn:active { transform:scale(.92); }
+
+  /* ---------- nav ---------- */
+  .nav {
+    display:flex; background:var(--white); border-radius:28px; padding:7px;
+    box-shadow:var(--shadow-soft); margin-top:14px; flex-shrink:0;
+  }
+  .nav button {
+    flex:1; font-family:inherit; font-size:14px; font-weight:600;
+    border:none; background:transparent; cursor:pointer; color:var(--text-soft);
+    padding:12px 6px; border-radius:22px; transition:.2s; display:flex;
+    flex-direction:column; align-items:center; gap:3px;
+  }
+  .nav button .ico { font-size:20px; }
+  .nav button.active { background:var(--accent); color:#3a5a4d; }
+
+  /* ---------- form rows ---------- */
+  .field { margin-bottom:20px; }
+  .field label { display:block; font-size:15px; font-weight:600; margin-bottom:10px; color:var(--text); }
+
+  /* ---------- memory ---------- */
+  .mem-list { display:flex; flex-direction:column; gap:12px; padding-bottom:10px; }
+  .mem-card {
+    background:var(--white); border-radius:22px; padding:16px 18px;
+    box-shadow:var(--shadow-soft); display:flex; gap:14px; align-items:flex-start;
+    animation:pop .4s ease;
+  }
+  .mem-ico { font-size:26px; flex-shrink:0; }
+  .mem-body .msg { font-size:16px; line-height:1.45; }
+  .mem-body .date { font-size:12px; color:var(--text-soft); margin-top:4px; }
+  .empty { text-align:center; color:var(--text-soft); margin-top:60px; font-size:16px; line-height:1.8; }
+
+  /* toast */
+  #toast {
+    position:absolute; left:50%; bottom:110px; transform:translateX(-50%) translateY(20px);
+    background:#3a5a4d; color:#fff; padding:13px 22px; border-radius:20px; font-size:15px;
+    opacity:0; transition:.3s; z-index:30; pointer-events:none; max-width:90%; text-align:center;
+  }
+  #toast.show { opacity:.95; transform:translateX(-50%) translateY(0); }
+
+  /* ---------- animations ---------- */
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)} }
+  @keyframes pop { 0%{transform:scale(.9);opacity:0} 100%{transform:scale(1);opacity:1} }
+  @keyframes floatUp {
+    0% { opacity:0; transform:translate(-50%,0) scale(.5); }
+    25% { opacity:1; }
+    100% { opacity:0; transform:translate(calc(-50% + var(--dx,0px)),-180px) scale(1.2); }
+  }
+  @keyframes dropFall {
+    0% { opacity:0; transform:translate(-50%,-30px) scale(.6); }
+    30% { opacity:1; }
+    100% { opacity:0; transform:translate(-50%,40px) scale(1); }
+  }
+  @keyframes wiggle {
+    0%,100%{transform:rotate(0)} 25%{transform:rotate(-4deg)} 75%{transform:rotate(4deg)}
+  }
+  .celebrate { animation:wiggle .5s ease 2; }
+
+  /* sad droop */
+  .mood-sad .leaf-l { transform:rotate(22deg) translateY(8px) !important; }
+  .mood-sad .leaf-r { transform:rotate(-22deg) translateY(8px) !important; }
+  .mood-sad .floatA { animation:none; }
+  .mood-thirsty .leaf-l { transform:rotate(10deg) !important; }
+  .mood-thirsty .leaf-r { transform:rotate(-10deg) !important; }
+  /* overwatered = heavy soggy droop + slight blue tint */
+  .mood-soggy .leaf-l { transform:rotate(28deg) translateY(12px) !important; }
+  .mood-soggy .leaf-r { transform:rotate(-28deg) translateY(12px) !important; }
+  .mood-soggy .floatA { animation:none; filter:saturate(.7) brightness(.97); }
+
+  .stat-banner {
+    background:var(--accent); border-radius:18px; padding:10px 14px; font-size:13px;
+    text-align:center; color:#3a5a4d; margin-bottom:4px;
+  }
+</style>
+</head>
+<body data-theme="mint">
+<div id="app">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+
+  <!-- ============ ONBOARDING ============ -->
+  <section id="ob" class="screen">
+    <div class="dots">
+      <div class="dot on" data-d="0"></div>
+      <div class="dot" data-d="1"></div>
+      <div class="dot" data-d="2"></div>
+    </div>
+
+    <!-- step 0 welcome -->
+    <div class="ob-step" data-step="0">
+      <div class="ob-emoji">🌱</div>
+      <div class="ob-title">รดน้ำน้องหน่อย 💧</div>
+      <div class="ob-sub">มาเลี้ยงน้องต้นไม้ตัวจิ๋วของ Chanita กันน้า</div>
+      <button class="btn" onclick="obNext()">เริ่มเลย 💖</button>
+    </div>
+
+    <!-- step 1 name -->
+    <div class="ob-step" data-step="1" style="display:none">
+      <div class="ob-emoji">🪴</div>
+      <div class="ob-title">ตั้งชื่อน้องต้นไม้ของ Chanita กัน 🌱</div>
+      <input type="text" id="obName" placeholder="เช่น น้องใบมิ้นท์" maxlength="20" />
+      <button class="btn" onclick="obNext()">ต่อไป</button>
+    </div>
+
+    <!-- step 2 frequency -->
+    <div class="ob-step" data-step="2" style="display:none">
+      <div class="ob-emoji">💧</div>
+      <div class="ob-title">น้องต้องกินน้ำบ่อยแค่ไหนน้า 💧</div>
+      <div id="obFreq">
+        <button class="option" data-freq="1">ทุกวัน</button>
+        <button class="option" data-freq="2">วันเว้นวัน</button>
+        <button class="option" data-freq="3">ทุก 3 วัน</button>
+        <button class="option" data-freq="custom">ตั้งเอง</button>
+      </div>
+      <input type="text" id="obFreqCustom" inputmode="numeric" placeholder="ทุกกี่วันน้า? (พิมพ์ตัวเลข)" style="display:none" />
+      <button class="btn" onclick="obNext()">ต่อไป</button>
+    </div>
+
+    <!-- step 3 time -->
+    <div class="ob-step" data-step="3" style="display:none">
+      <div class="ob-emoji">⏰</div>
+      <div class="ob-title">ให้เราเตือน Chanita ตอนกี่โมงดี</div>
+      <div class="pill-row" id="obTimes">
+        <button class="pill" data-time="09:00">09:00</button>
+        <button class="pill" data-time="12:00">12:00</button>
+        <button class="pill" data-time="18:00">18:00</button>
+      </div>
+      <input type="time" id="obTime" value="09:00" />
+      <button class="btn" onclick="finishOnboarding()">เริ่มดูแลน้องเลย 💖</button>
+    </div>
+  </section>
+
+  <!-- ============ HOME ============ -->
+  <section id="home" class="screen">
+    <div class="stat-banner" id="streakBanner"></div>
+    <div class="plant-stage">
+      <div class="plant-name" id="hName">น้องใบมิ้นท์</div>
+      <div class="plant-wrap" id="plantWrap">
+        <div class="floatA" id="plantFloat"></div>
+      </div>
+      <div class="mood-text" id="moodText"></div>
+      <div class="next-water" id="nextWater"></div>
+    </div>
+    <div class="hearts-bar" id="heartsBar" style="margin-bottom:14px">💖 <span id="heartCount">0</span> ดวง</div>
+    <button class="btn" id="waterBtn" onclick="waterPlant()">รดน้ำให้น้องแล้ว 💦</button>
+    <div class="nav">
+      <button class="active" data-tab="home" onclick="showTab('home')"><span class="ico">🏠</span>หน้าหลัก</button>
+      <button data-tab="plant" onclick="showTab('plant')"><span class="ico">🪴</span>น้องของฉัน</button>
+      <button data-tab="memory" onclick="showTab('memory')"><span class="ico">📖</span>ความทรงจำ</button>
+    </div>
+  </section>
+
+  <!-- ============ MY PLANT ============ -->
+  <section id="plant" class="screen">
+    <div class="topbar"><h2>🪴 น้องของฉัน</h2></div>
+    <div style="flex:1; overflow-y:auto; padding-top:6px;">
+      <div class="field">
+        <label>ชื่อน้องต้นไม้</label>
+        <input type="text" id="edName" maxlength="20" />
+      </div>
+      <div class="field">
+        <label>รอบรดน้ำ</label>
+        <div id="edFreq">
+          <button class="option" data-freq="1">ทุกวัน</button>
+          <button class="option" data-freq="2">วันเว้นวัน</button>
+          <button class="option" data-freq="3">ทุก 3 วัน</button>
+          <button class="option" data-freq="custom">ตั้งเอง</button>
+        </div>
+        <input type="text" id="edFreqCustom" inputmode="numeric" placeholder="ทุกกี่วันน้า?" style="display:none; margin-top:4px" />
+      </div>
+      <div class="field">
+        <label>เวลาแจ้งเตือน</label>
+        <input type="time" id="edTime" />
+      </div>
+      <div class="field">
+        <label>คาแรกเตอร์น้อง</label>
+        <div class="pill-row" id="edChar">
+          <button class="pill" data-char="sprout">🌱 ต้นกล้า</button>
+          <button class="pill" data-char="cactus">🌵 น้องหนาม</button>
+          <button class="pill" data-char="flower">🌸 ดอกไม้</button>
+          <button class="pill" data-char="tree">🌳 ต้นไม้</button>
+        </div>
+        <div id="charHint" style="font-size:13px;color:var(--text-soft);margin-top:8px;text-align:center"></div>
+      </div>
+      <div class="field">
+        <label>สีธีม</label>
+        <div class="pill-row" id="edTheme">
+          <button class="pill" data-theme="mint">🟢 มิ้นท์</button>
+          <button class="pill" data-theme="pink">🌸 ชมพู</button>
+          <button class="pill" data-theme="blue">💙 ฟ้า</button>
+          <button class="pill" data-theme="yellow">💛 เหลือง</button>
+        </div>
+      </div>
+      <button class="btn" onclick="savePlant()">บันทึก 💾</button>
+      <button class="btn ghost" onclick="enableNotif()">🔔 เปิดการแจ้งเตือน</button>
+      <button class="btn ghost" id="installBtn" onclick="installApp()" style="display:none">📲 เพิ่มลงหน้าจอโฮม</button>
+      <button class="btn ghost" onclick="resetAll()" style="color:#d99">เริ่มใหม่ทั้งหมด</button>
+    </div>
+    <div class="nav">
+      <button data-tab="home" onclick="showTab('home')"><span class="ico">🏠</span>หน้าหลัก</button>
+      <button class="active" data-tab="plant" onclick="showTab('plant')"><span class="ico">🪴</span>น้องของฉัน</button>
+      <button data-tab="memory" onclick="showTab('memory')"><span class="ico">📖</span>ความทรงจำ</button>
+    </div>
+  </section>
+
+  <!-- ============ MEMORY ============ -->
+  <section id="memory" class="screen">
+    <div class="topbar"><h2>📖 ความทรงจำกับน้อง</h2></div>
+    <div style="flex:1; overflow-y:auto;">
+      <div class="mem-list" id="memList"></div>
+    </div>
+    <div class="nav">
+      <button data-tab="home" onclick="showTab('home')"><span class="ico">🏠</span>หน้าหลัก</button>
+      <button data-tab="plant" onclick="showTab('plant')"><span class="ico">🪴</span>น้องของฉัน</button>
+      <button class="active" data-tab="memory" onclick="showTab('memory')"><span class="ico">📖</span>ความทรงจำ</button>
+    </div>
+  </section>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+/* ============================================================
+   รดน้ำน้องหน่อย — full app, vanilla JS, localStorage persist
+   ============================================================ */
+
+const KEY = 'nong_plant_v1';
+const HOUR = 3600*1000, DAY = 24*HOUR;
+
+/* character config — `tol` = min fraction of cycle that must pass before
+   re-watering is safe. Water earlier than this = overwatered = soggy/wilt.
+   higher tol = more sensitive to overwatering (rดบ่อยไม่ได้). */
+const CHARS = {
+  sprout: { label:'🌱 ต้นกล้า',  need:'น้ำปกติ',                tol:0.30 },
+  cactus: { label:'🌵 น้องหนาม', need:'น้ำน้อย — รดบ่อยไม่ได้น้า!', tol:0.75 },
+  flower: { label:'🌸 ดอกไม้',   need:'ชอบน้ำบ่อย',             tol:0.12 },
+  tree:   { label:'🌳 ต้นไม้',   need:'น้ำปกติ',                tol:0.35 }
+};
+function charTol(){ return (CHARS[state.plant.character]||CHARS.sprout).tol; }
+
+let state = null;          // { plant, memories }
+let obStep = 0;
+let ob = { name:'', freqDays:1, time:'09:00' };
+
+/* ---------- persistence ---------- */
+function load(){
+  try { state = JSON.parse(localStorage.getItem(KEY)); } catch(e){ state=null; }
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/* ---------- helpers ---------- */
+function now(){ return Date.now(); }
+function fmtClock(ts){
+  const d=new Date(ts);
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function fmtDay(ts){
+  const d=new Date(ts), t=new Date();
+  const sameDay=(a,b)=>a.toDateString()===b.toDateString();
+  if(sameDay(d,t)) return 'วันนี้';
+  const tm=new Date(t.getTime()+DAY);
+  if(sameDay(d,tm)) return 'พรุ่งนี้';
+  return d.toLocaleDateString('th-TH',{day:'numeric',month:'short'});
+}
+function fmtFull(ts){
+  const d=new Date(ts);
+  return d.toLocaleDateString('th-TH',{day:'numeric',month:'long'})+' • '+fmtClock(ts);
+}
+
+/* set nextWateringAt = today (or future) at watering time, stepping by freq */
+function computeNext(fromTs, freqDays, timeStr){
+  const [h,m]=timeStr.split(':').map(Number);
+  const base=new Date(fromTs);
+  base.setHours(h,m,0,0);
+  // advance by freqDays from the watering moment
+  let next=base.getTime()+freqDays*DAY;
+  return next;
+}
+function firstNext(freqDays, timeStr){
+  const [h,m]=timeStr.split(':').map(Number);
+  const d=new Date(); d.setHours(h,m,0,0);
+  if(d.getTime()<=now()) d.setTime(d.getTime()+DAY); // next occurrence today/tomorrow
+  return d.getTime();
+}
+
+/* ---------- mood ---------- */
+function currentMood(){
+  const p=state.plant;
+  const t=now();
+  if(p.soggyUntil && t < p.soggyUntil) return 'soggy';   // overwatered, recovering
+  if(t < p.nextWateringAt) return 'happy';
+  if(t >= p.nextWateringAt + 6*HOUR) return 'sad';
+  return 'thirsty';
+}
+const MOOD = {
+  happy:   { texts:['น้องสดใสมากวันนี้ 🌱✨','น้องแฮปปี้สุด ๆ เลยย 💖','น้องอิ่มน้ำ ตัวเขียวสดใส 🌿'] },
+  thirsty: { texts:['น้องหิวน้ำแล้วน้า 💧','น้องเริ่มคอแห้งแล้วน้า ขอน้ำหน่อยน้า 🥺'] },
+  sad:     { texts:['งื้ออ น้องคอแห้งแล้ววว 😭','Chanita อย่าลืมน้องน้า น้องรออยู่ 🌱'] },
+  soggy:   { texts:['งื้ออ น้องอิ่มน้ำเกินไปแล้ววว 😵💧','รากน้องเริ่มแฉะแล้วน้า ขอพักน้ำก่อนน้า 🥲','พักก่อนน้า~ รดบ่อยไปน้องเหี่ยวได้น้า 💦'] }
+};
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+/* ---------- plant SVG (4 characters × mood expression) ---------- */
+function plantSVG(char, mood){
+  const eye = mood==='sad' ? `<path d="M82 92 q6 6 12 0" stroke="#5C5C5C" stroke-width="3" fill="none" stroke-linecap="round"/>
+                              <path d="M126 92 q6 6 12 0" stroke="#5C5C5C" stroke-width="3" fill="none" stroke-linecap="round"/>`
+            : mood==='soggy' ? `<path d="M82 90 l12 10 M94 90 l-12 10" stroke="#5C5C5C" stroke-width="3" stroke-linecap="round"/>
+                                <path d="M126 90 l12 10 M138 90 l-12 10" stroke="#5C5C5C" stroke-width="3" stroke-linecap="round"/>`
+            : `<circle cx="88" cy="94" r="5" fill="#5C5C5C"/><circle cx="132" cy="94" r="5" fill="#5C5C5C"/>
+               <circle cx="90" cy="92" r="1.6" fill="#fff"/><circle cx="134" cy="92" r="1.6" fill="#fff"/>`;
+  const mouth = mood==='happy' ? `<path d="M98 106 q12 12 24 0" stroke="#E59" stroke-width="3" fill="none" stroke-linecap="round"/>`
+              : mood==='thirsty' ? `<path d="M104 108 q6 4 12 0" stroke="#E59" stroke-width="3" fill="none" stroke-linecap="round"/>`
+              : mood==='soggy' ? `<path d="M99 109 q5 5 10 0 q5 -5 10 0" stroke="#E59" stroke-width="3" fill="none" stroke-linecap="round"/>`
+              : `<path d="M100 110 q10 -8 20 0" stroke="#E59" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const blush = mood==='happy' ? `<ellipse cx="74" cy="104" rx="7" ry="4" fill="#FFB6C1" opacity=".7"/>
+                                  <ellipse cx="146" cy="104" rx="7" ry="4" fill="#FFB6C1" opacity=".7"/>` : '';
+
+  // leaves/top per character
+  let top='';
+  if(char==='cactus'){
+    top=`<rect class="leaf leaf-l" x="40" y="40" width="26" height="70" rx="13" fill="#7FD4B4"/>
+         <rect class="leaf leaf-r" x="154" y="40" width="26" height="70" rx="13" fill="#7FD4B4"/>
+         <circle cx="110" cy="30" r="8" fill="#FFB6C1"/>`;
+  } else if(char==='flower'){
+    top=`<g class="leaf leaf-l" ><ellipse cx="74" cy="46" rx="20" ry="13" fill="#FFB6C1"/></g>
+         <g class="leaf leaf-r"><ellipse cx="146" cy="46" rx="20" ry="13" fill="#FFB6C1"/></g>
+         <ellipse cx="110" cy="30" rx="16" ry="20" fill="#FF9EB0"/>
+         <ellipse cx="110" cy="30" rx="16" ry="20" fill="#FFC2CE" opacity=".5"/>
+         <circle cx="110" cy="48" r="10" fill="#FDE9A8"/>`;
+  } else if(char==='tree'){
+    top=`<circle cx="78" cy="48" r="28" fill="#A8E6CF"/>
+         <circle cx="142" cy="48" r="28" fill="#A8E6CF"/>
+         <circle cx="110" cy="34" r="34" fill="#8FDDBC"/>`;
+  } else { // sprout default
+    top=`<path class="leaf leaf-l" d="M110 80 C70 70 48 40 56 24 C84 26 104 50 110 78 Z" fill="#A8E6CF"/>
+         <path class="leaf leaf-r" d="M110 80 C150 70 172 40 164 24 C136 26 116 50 110 78 Z" fill="#8FDDBC"/>
+         <rect x="106" y="60" width="8" height="30" rx="4" fill="#7FD4B4"/>`;
+  }
+
+  return `<svg class="plant-svg" width="220" height="240" viewBox="0 0 220 240" xmlns="http://www.w3.org/2000/svg">
+    ${top}
+    <!-- face bulb -->
+    <ellipse cx="110" cy="100" rx="52" ry="48" fill="#C8F2DF"/>
+    <ellipse cx="110" cy="100" rx="52" ry="48" fill="#fff" opacity=".15"/>
+    ${blush}${eye}${mouth}
+    <!-- pot -->
+    <path d="M70 150 L150 150 L140 218 Q138 230 126 230 L94 230 Q82 230 80 218 Z" fill="#FFB6C1"/>
+    <rect x="64" y="142" width="92" height="20" rx="8" fill="#FF9EB0"/>
+  </svg>`;
+}
+
+/* ============================================================
+   ONBOARDING
+   ============================================================ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function setDots(){
+  document.querySelectorAll('.dot').forEach(d=>{
+    d.classList.toggle('on', +d.dataset.d <= obStep-1 || (+d.dataset.d===0&&obStep===0));
+  });
+  // simpler: highlight current of 0..3 -> map to 3 dots
+  document.querySelectorAll('.dot').forEach((d,i)=>{
+    const cur=Math.max(0,obStep-1);
+    d.classList.toggle('on', i<=cur);
+  });
+}
+function showObStep(n){
+  obStep=n;
+  document.querySelectorAll('.ob-step').forEach(s=>{
+    s.style.display = (+s.dataset.step===n)?'flex':'none';
+  });
+  setDots();
+}
+function obNext(){
+  if(obStep===1){
+    const v=document.getElementById('obName').value.trim();
+    if(!v){ toast('ตั้งชื่อน้องก่อนน้า 🌱'); return; }
+    ob.name=v;
+  }
+  if(obStep===2){
+    if(!freqChosen){ toast('เลือกรอบรดน้ำก่อนน้า 💧'); return; }
+  }
+  showObStep(obStep+1);
+}
+let freqChosen=false;
+document.querySelectorAll('#obFreq .option').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#obFreq .option').forEach(x=>x.classList.remove('selected'));
+    b.classList.add('selected'); freqChosen=true;
+    const custom=document.getElementById('obFreqCustom');
+    if(b.dataset.freq==='custom'){ custom.style.display='block'; ob.freqDays=parseInt(custom.value)||4; }
+    else { custom.style.display='none'; ob.freqDays=+b.dataset.freq; }
+  };
+});
+document.getElementById('obFreqCustom').oninput=e=>{ ob.freqDays=Math.max(1,parseInt(e.target.value)||1); };
+document.querySelectorAll('#obTimes .pill').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#obTimes .pill').forEach(x=>x.classList.remove('selected'));
+    b.classList.add('selected');
+    ob.time=b.dataset.time; document.getElementById('obTime').value=b.dataset.time;
+  };
+});
+document.getElementById('obTime').oninput=e=>{
+  ob.time=e.target.value;
+  document.querySelectorAll('#obTimes .pill').forEach(x=>x.classList.remove('selected'));
+};
+
+function finishOnboarding(){
+  const t=now();
+  state={
+    plant:{
+      id:'plant_'+t,
+      name:ob.name||'น้องใบมิ้นท์',
+      freqDays:ob.freqDays,
+      time:ob.time,
+      lastWateredAt:null,
+      nextWateringAt:firstNext(ob.freqDays, ob.time),
+      heartCount:0,
+      streak:0,
+      character:'sprout',
+      theme:'mint',
+      createdAt:t,
+      lastNotified:0
+    },
+    memories:[]
+  };
+  addMemory('welcome', `Chanita รับ${state.plant.name}เข้าบ้าน 🌱`);
+  save();
+  enterApp();
+}
+
+/* ============================================================
+   APP / HOME
+   ============================================================ */
+function enterApp(){
+  applyTheme(state.plant.theme);
+  showTab('home');
+  renderHome();
+}
+function applyTheme(t){ document.body.setAttribute('data-theme', t||'mint'); }
+
+function showTab(tab){
+  showScreen(tab);
+  document.querySelectorAll('.nav').forEach(nav=>{
+    nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  });
+  if(tab==='home') renderHome();
+  if(tab==='plant') renderPlantForm();
+  if(tab==='memory') renderMemory();
+}
+
+function renderHome(){
+  const p=state.plant;
+  const mood=currentMood();
+  document.getElementById('hName').textContent=p.name;
+  // plant body
+  const float=document.getElementById('plantFloat');
+  float.innerHTML=plantSVG(p.character, mood);
+  const wrap=document.getElementById('plantWrap');
+  wrap.className='plant-wrap mood-'+mood;
+  // mood text
+  document.getElementById('moodText').textContent=pick(MOOD[mood].texts);
+  // next watering
+  const nw=document.getElementById('nextWater');
+  if(mood==='soggy'){
+    nw.textContent='น้องยังอิ่มน้ำอยู่ ขอพักก่อนน้า~ 💧';
+  } else if(mood==='happy'){
+    nw.textContent='รอบต่อไป: '+fmtDay(p.nextWateringAt)+' '+fmtClock(p.nextWateringAt)+' น.';
+  } else {
+    nw.textContent='ถึงเวลารดน้ำแล้วน้า 💧';
+  }
+  // hearts + streak
+  document.getElementById('heartCount').textContent=p.heartCount;
+  const sb=document.getElementById('streakBanner');
+  if(p.streak>1){ sb.textContent=`💖 Chanita ดูแลน้องมาแล้ว ${p.streak} วันติด`; sb.style.display='block'; }
+  else if(p.streak===1){ sb.textContent='💖 เริ่มดูแลน้องวันแรกแล้ว!'; sb.style.display='block'; }
+  else { sb.style.display='none'; }
+  // button label
+  const btn=document.getElementById('waterBtn');
+  btn.textContent = mood==='soggy' ? 'น้องยังอิ่มน้ำอยู่น้า 🥲'
+                  : mood==='happy' ? 'รดน้ำเพิ่มให้น้อง 💦'
+                  : 'รดน้ำให้น้องแล้ว 💦';
+}
+
+function waterPlant(){
+  const p=state.plant;
+  const t=now();
+
+  // ---- overwater guard: some plants wilt if watered too soon ----
+  if(p.lastWateredAt){
+    const elapsed = t - p.lastWateredAt;
+    const ratio = elapsed / (p.freqDays*DAY);   // 0 = just watered, 1 = due
+    if(ratio < charTol()){
+      // too soon → soggy, no heart, gentle warning. recover when safe.
+      p.soggyUntil = p.lastWateredAt + p.freqDays*DAY*charTol();
+      save(); renderHome();
+      // sad little splash, no hearts
+      document.getElementById('plantFloat').classList.add('celebrate');
+      setTimeout(()=>document.getElementById('plantFloat').classList.remove('celebrate'),600);
+      addMemory('soggy','วันที่รดน้ำเยอะไปนิด น้องอิ่มจนเหี่ยว แต่ไม่เป็นไรน้า 💧');
+      save();
+      toast(pick(['อุ๊ย~ น้องยังอิ่มน้ำอยู่น้า รอแป๊บนึงน้า 💧','รดบ่อยไปน้องเหี่ยวได้น้า พักก่อนน้า 🥲']));
+      return;
+    }
+  }
+  p.soggyUntil = 0; // healthy watering clears any soggy state
+
+  // streak logic: continue if watered within ~1.5 cycles, else reset
+  if(p.lastWateredAt){
+    const gap=t-p.lastWateredAt;
+    if(gap <= p.freqDays*DAY*1.6) p.streak=(p.streak||0)+1;
+    else p.streak=1;
+  } else { p.streak=1; }
+
+  p.lastWateredAt=t;
+  p.nextWateringAt=computeNext(t, p.freqDays, p.time);
+  p.heartCount=(p.heartCount||0)+1;
+  p.lastNotified=0;
+
+  // memory milestones
+  const days=Math.floor((t-p.createdAt)/DAY)+1;
+  addMemory('watered', pick([
+    `Chanita รดน้ำให้${p.name}แล้ว เย่! 💧`,
+    `${p.name}ได้รับน้ำตรงเวลา สดชื่นเลยย ✨`
+  ]));
+  if(p.heartCount===3) addMemory('milestone',`รดน้ำครบ 3 ครั้งแล้ว น้องชอบ Chanita มากขึ้นน้า 💚`);
+  if(p.heartCount===7) addMemory('milestone',`ดูแลน้องครบ 7 ครั้งแล้ว เก่งมากกก 💖`);
+  if(p.streak>1 && p.streak%5===0) addMemory('milestone',`ดูแลน้อง ${p.streak} วันติดแล้ว สุดยอดไปเลยย 🌟`);
+
+  save();
+  renderHome();
+
+  // celebration
+  document.getElementById('plantFloat').classList.add('celebrate');
+  setTimeout(()=>document.getElementById('plantFloat').classList.remove('celebrate'),1000);
+  spawnDrops(); spawnHearts();
+  toast(pick(['เย่! น้องสดชื่นแล้ววว ✨','ได้หัวใจดูแลน้อง +1 ดวง 💖','Chanita เก่งมาก น้องแฮปปี้สุด ๆ 💖']));
+}
+
+/* fx */
+function spawnHearts(){
+  const wrap=document.getElementById('plantWrap');
+  for(let i=0;i<5;i++){
+    const h=document.createElement('div');
+    h.className='fx-heart'; h.textContent=pick(['💖','💕','✨','💚']);
+    h.style.setProperty('--dx',(Math.random()*120-60)+'px');
+    h.style.animation=`floatUp ${1+Math.random()*.6}s ease forwards`;
+    h.style.animationDelay=(i*0.08)+'s';
+    wrap.appendChild(h);
+    setTimeout(()=>h.remove(),2000);
+  }
+}
+function spawnDrops(){
+  const wrap=document.getElementById('plantWrap');
+  for(let i=0;i<6;i++){
+    const d=document.createElement('div');
+    d.className='fx-drop'; d.textContent='💧';
+    d.style.left=(30+Math.random()*60)+'%';
+    d.style.bottom='150px';
+    d.style.fontSize=(18+Math.random()*14)+'px';
+    d.style.animation=`dropFall ${.8+Math.random()*.5}s ease forwards`;
+    d.style.animationDelay=(i*0.05)+'s';
+    wrap.appendChild(d);
+    setTimeout(()=>d.remove(),1600);
+  }
+}
+
+/* ============================================================
+   MY PLANT form
+   ============================================================ */
+function selectFreqUI(scope, freqDays){
+  const root=document.getElementById(scope);
+  let matched=false;
+  root.querySelectorAll('.option').forEach(b=>{
+    const on = b.dataset.freq!=='custom' && +b.dataset.freq===freqDays;
+    b.classList.toggle('selected', on);
+    if(on) matched=true;
+  });
+  const customBtn=root.querySelector('[data-freq="custom"]');
+  const customInput=document.getElementById(scope==='edFreq'?'edFreqCustom':'obFreqCustom');
+  if(!matched){
+    customBtn.classList.add('selected');
+    customInput.style.display='block'; customInput.value=freqDays;
+  } else { customInput.style.display='none'; }
+}
+
+function renderPlantForm(){
+  const p=state.plant;
+  document.getElementById('edName').value=p.name;
+  document.getElementById('edTime').value=p.time;
+  selectFreqUI('edFreq', p.freqDays);
+  document.querySelectorAll('#edChar .pill').forEach(b=>b.classList.toggle('selected', b.dataset.char===p.character));
+  document.querySelectorAll('#edTheme .pill').forEach(b=>b.classList.toggle('selected', b.dataset.theme===p.theme));
+  updateCharHint(p.character);
+}
+function updateCharHint(char){
+  const c=CHARS[char]||CHARS.sprout;
+  document.getElementById('charHint').textContent='💧 '+c.need;
+}
+
+// wire edit-form interactions once
+let edFreqSel=null;
+document.querySelectorAll('#edFreq .option').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#edFreq .option').forEach(x=>x.classList.remove('selected'));
+    b.classList.add('selected');
+    const ci=document.getElementById('edFreqCustom');
+    if(b.dataset.freq==='custom'){ ci.style.display='block'; }
+    else { ci.style.display='none'; }
+  };
+});
+document.querySelectorAll('#edChar .pill').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#edChar .pill').forEach(x=>x.classList.remove('selected'));
+    b.classList.add('selected');
+    updateCharHint(b.dataset.char);
+  };
+});
+document.querySelectorAll('#edTheme .pill').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#edTheme .pill').forEach(x=>x.classList.remove('selected'));
+    b.classList.add('selected');
+    applyTheme(b.dataset.theme); // live preview
+  };
+});
+
+function savePlant(){
+  const p=state.plant;
+  const name=document.getElementById('edName').value.trim();
+  if(!name){ toast('ใส่ชื่อน้องด้วยน้า 🌱'); return; }
+  p.name=name;
+  p.time=document.getElementById('edTime').value||'09:00';
+
+  const fb=document.querySelector('#edFreq .option.selected');
+  let freq=1;
+  if(fb){
+    if(fb.dataset.freq==='custom') freq=Math.max(1,parseInt(document.getElementById('edFreqCustom').value)||4);
+    else freq=+fb.dataset.freq;
+  }
+  p.freqDays=freq;
+
+  const cb=document.querySelector('#edChar .pill.selected');
+  if(cb) p.character=cb.dataset.char;
+  const tb=document.querySelector('#edTheme .pill.selected');
+  if(tb) p.theme=tb.dataset.theme;
+
+  // recompute next from last watering (or fresh)
+  p.nextWateringAt = p.lastWateredAt
+    ? computeNext(p.lastWateredAt, p.freqDays, p.time)
+    : firstNext(p.freqDays, p.time);
+
+  applyTheme(p.theme);
+  save();
+  toast('บันทึกแล้วน้า 💾✨');
+  setTimeout(()=>showTab('home'),600);
+}
+
+function resetAll(){
+  if(confirm('เริ่มใหม่ทั้งหมด? ข้อมูลน้องต้นไม้และความทรงจำจะหายไปนะ')){
+    localStorage.removeItem(KEY);
+    location.reload();
+  }
+}
+
+/* ============================================================
+   MEMORY
+   ============================================================ */
+const MEM_ICO={ welcome:'🏡', watered:'💧', milestone:'🏆', miss:'🥺', soggy:'😵' };
+function addMemory(type,message){
+  state.memories.unshift({ id:'mem_'+now()+Math.random().toString(36).slice(2,6), type, message, createdAt:now() });
+}
+function renderMemory(){
+  const list=document.getElementById('memList');
+  if(!state.memories.length){
+    list.innerHTML='<div class="empty">ยังไม่มีความทรงจำเลยน้า 🌱<br>รดน้ำให้น้องเพื่อเก็บความทรงจำกัน 💧</div>';
+    return;
+  }
+  list.innerHTML=state.memories.map(m=>`
+    <div class="mem-card">
+      <div class="mem-ico">${MEM_ICO[m.type]||'🌿'}</div>
+      <div class="mem-body">
+        <div class="msg">${m.message}</div>
+        <div class="date">${fmtFull(m.createdAt)}</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ============================================================
+   NOTIFICATIONS  (web Notification API; fires while tab/app open)
+   ============================================================ */
+function enableNotif(){
+  if(!('Notification' in window)){ toast('อุปกรณ์นี้ไม่รองรับแจ้งเตือนน้า'); return; }
+  Notification.requestPermission().then(p=>{
+    toast(p==='granted' ? 'เปิดแจ้งเตือนแล้วน้า 🔔💖' : 'ยังไม่ได้เปิดแจ้งเตือนน้า');
+  });
+}
+function fireNotif(title,body){
+  if(!('Notification' in window) || Notification.permission!=='granted') return;
+  // prefer the service worker (works when installed as PWA, supports mobile)
+  if(navigator.serviceWorker && navigator.serviceWorker.controller){
+    navigator.serviceWorker.controller.postMessage({ type:'notify', title, body, tag:'water' });
+    return;
+  }
+  if(swReg && swReg.showNotification){
+    swReg.showNotification(title,{ body, icon:'icon.svg', badge:'icon.svg', tag:'water', renotify:true });
+    return;
+  }
+  try { new Notification(title,{ body, icon:'icon.svg' }); } catch(e){}
+}
+
+const NOTIF = {
+  thirsty:[ 'Chanitaaa~ น้องต้นไม้หิวน้ำแล้วน้า 💧','แวะมารดน้ำให้น้องหน่อยค้าบ 🌱' ],
+  sad:[ 'งื้ออ น้องคอแห้งนิดนึงแล้วน้า 😭','Chanita อย่าลืมน้องน้า น้องรออยู่ 🌱' ]
+};
+
+/* periodic check — update mood live + send (deduped) notifications */
+function tick(){
+  if(!state||!state.plant) return;
+  const p=state.plant;
+  const mood=currentMood();
+
+  // refresh home if visible
+  if(document.getElementById('home').classList.contains('active')) renderHome();
+
+  // notify once per mood-entry (dedupe via lastNotified threshold)
+  if(mood==='thirsty' && p.lastNotified < p.nextWateringAt){
+    fireNotif(p.name+' หิวน้ำแล้วน้า 💧', pick(NOTIF.thirsty));
+    p.lastNotified=p.nextWateringAt; save();
+  }
+  if(mood==='sad' && p.lastNotified < p.nextWateringAt+6*HOUR){
+    fireNotif(p.name+' คอแห้งแล้ววว 😭', pick(NOTIF.sad));
+    p.lastNotified=p.nextWateringAt+6*HOUR; save();
+    addMemory('miss','วันที่ลืมรดน้ำ แต่น้องยังให้อภัยเสมอน้า 🌱');
+    save();
+  }
+}
+
+/* ---------- toast ---------- */
+let toastTimer=null;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+/* ---------- PWA: service worker + install ---------- */
+let swReg=null, deferredInstall=null;
+
+function registerSW(){
+  if(!('serviceWorker' in navigator)) return;
+  // SW needs https or localhost — silently skips on file://
+  navigator.serviceWorker.register('sw.js').then(reg=>{ swReg=reg; }).catch(()=>{});
+}
+
+window.addEventListener('beforeinstallprompt', e=>{
+  e.preventDefault();
+  deferredInstall=e;
+  const b=document.getElementById('installBtn');
+  if(b) b.style.display='flex';
+});
+window.addEventListener('appinstalled', ()=>{
+  deferredInstall=null;
+  const b=document.getElementById('installBtn');
+  if(b) b.style.display='none';
+  toast('ติดตั้งแล้วน้า เปิดจากหน้าจอโฮมได้เลย 💖');
+});
+function installApp(){
+  if(!deferredInstall){
+    toast('ถ้าใช้ iPhone: กดปุ่มแชร์ ▸ "เพิ่มไปยังหน้าจอโฮม" น้า 📲');
+    return;
+  }
+  deferredInstall.prompt();
+  deferredInstall.userChoice.finally(()=>{ deferredInstall=null; });
+}
+
+function boot(){
+  load();
+  registerSW();
+  if(state && state.plant){
+    enterApp();
+  } else {
+    showScreen('ob');
+    showObStep(0);
+  }
+  setInterval(tick, 30*1000); // check every 30s
+}
+boot();
+</script>
+</body>
+</html>
