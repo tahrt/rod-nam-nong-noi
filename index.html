@@ -285,9 +285,16 @@
         <button class="option" data-freq="1">ทุกวัน</button>
         <button class="option" data-freq="2">วันเว้นวัน</button>
         <button class="option" data-freq="3">ทุก 3 วัน</button>
-        <button class="option" data-freq="custom">ตั้งเอง</button>
+        <button class="option" data-freq="custom">ตั้งเอง 🎚️</button>
       </div>
-      <input type="text" id="obFreqCustom" inputmode="numeric" placeholder="ทุกกี่วันน้า? (พิมพ์ตัวเลข)" style="display:none" />
+      <div id="obCustomBox" style="display:none">
+        <div class="pill-row" style="margin-bottom:10px">
+          <button class="pill" data-unit="days">📅 ทุกกี่วัน</button>
+          <button class="pill" data-unit="perday">💧 กี่ครั้งต่อวัน</button>
+        </div>
+        <input type="text" id="obCount" inputmode="numeric" placeholder="ใส่ตัวเลขน้า" />
+        <div id="obFreqPreview" style="font-size:14px;color:var(--text-soft);text-align:center;margin-top:10px"></div>
+      </div>
       <button class="btn" onclick="obNext()">ต่อไป</button>
     </div>
 
@@ -339,9 +346,16 @@
           <button class="option" data-freq="1">ทุกวัน</button>
           <button class="option" data-freq="2">วันเว้นวัน</button>
           <button class="option" data-freq="3">ทุก 3 วัน</button>
-          <button class="option" data-freq="custom">ตั้งเอง</button>
+          <button class="option" data-freq="custom">ตั้งเอง 🎚️</button>
         </div>
-        <input type="text" id="edFreqCustom" inputmode="numeric" placeholder="ทุกกี่วันน้า?" style="display:none; margin-top:4px" />
+        <div id="edCustomBox" style="display:none; margin-top:4px">
+          <div class="pill-row" style="margin-bottom:10px">
+            <button class="pill" data-unit="days">📅 ทุกกี่วัน</button>
+            <button class="pill" data-unit="perday">💧 กี่ครั้งต่อวัน</button>
+          </div>
+          <input type="text" id="edCount" inputmode="numeric" placeholder="ใส่ตัวเลขน้า" />
+          <div id="edFreqPreview" style="font-size:13px;color:var(--text-soft);text-align:center;margin-top:8px"></div>
+        </div>
       </div>
       <div class="field">
         <label>เวลาแจ้งเตือน</label>
@@ -415,11 +429,16 @@ function charTol(){ return (CHARS[state.plant.character]||CHARS.sprout).tol; }
 
 let state = null;          // { plant, memories }
 let obStep = 0;
-let ob = { name:'', freqDays:1, time:'09:00' };
+let ob = { name:'', freqMode:'days', count:1, time:'09:00' };
 
 /* ---------- persistence ---------- */
 function load(){
   try { state = JSON.parse(localStorage.getItem(KEY)); } catch(e){ state=null; }
+  // migrate older saves (freqDays → freqMode/count)
+  if(state && state.plant && !state.plant.freqMode){
+    state.plant.freqMode='days';
+    state.plant.count=state.plant.freqDays||1;
+  }
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
 
@@ -442,19 +461,41 @@ function fmtFull(ts){
   return d.toLocaleDateString('th-TH',{day:'numeric',month:'long'})+' • '+fmtClock(ts);
 }
 
-/* set nextWateringAt = today (or future) at watering time, stepping by freq */
-function computeNext(fromTs, freqDays, timeStr){
-  const [h,m]=timeStr.split(':').map(Number);
-  const base=new Date(fromTs);
-  base.setHours(h,m,0,0);
-  // advance by freqDays from the watering moment
-  let next=base.getTime()+freqDays*DAY;
-  return next;
+/* ---------- watering schedule ----------
+   two modes:
+   - mode 'days'  : water every `count` days, anchored to clock `time`
+   - mode 'perday': water `count` times per day → interval = DAY/count    */
+function intervalOf(p){
+  return p.freqMode==='perday' ? DAY/Math.max(1,p.count) : Math.max(1,p.count)*DAY;
 }
-function firstNext(freqDays, timeStr){
-  const [h,m]=timeStr.split(':').map(Number);
-  const d=new Date(); d.setHours(h,m,0,0);
-  if(d.getTime()<=now()) d.setTime(d.getTime()+DAY); // next occurrence today/tomorrow
+function freqLabel(p){
+  return p.freqMode==='perday'
+    ? `วันละ ${p.count} ครั้ง (ทุก ~${fmtDur(DAY/p.count)})`
+    : (p.count===1 ? 'ทุกวัน' : p.count===2 ? 'วันเว้นวัน' : `ทุก ${p.count} วัน`);
+}
+function fmtDur(ms){
+  const h=ms/HOUR;
+  if(h>=1) return (Number.isInteger(h)?h:h.toFixed(1))+' ชม.';
+  return Math.round(ms/60000)+' นาที';
+}
+/* next watering after a watering at fromTs */
+function computeNext(fromTs, p){
+  const iv=intervalOf(p);
+  if(p.freqMode==='perday') return fromTs + iv;
+  const [h,m]=p.time.split(':').map(Number);
+  const base=new Date(fromTs); base.setHours(h,m,0,0);
+  return base.getTime() + iv;
+}
+/* first watering target when plant has never been watered */
+function firstNext(p){
+  const iv=intervalOf(p);
+  const [h,m]=p.time.split(':').map(Number);
+  let d=new Date(); d.setHours(h,m,0,0);
+  if(p.freqMode==='perday'){
+    while(d.getTime()<=now()) d=new Date(d.getTime()+iv); // step to next slot today
+    return d.getTime();
+  }
+  if(d.getTime()<=now()) d.setTime(d.getTime()+DAY);
   return d.getTime();
 }
 
@@ -560,16 +601,35 @@ function obNext(){
   showObStep(obStep+1);
 }
 let freqChosen=false;
+function obPreview(){
+  const el=document.getElementById('obFreqPreview');
+  if(ob.freqMode==='perday') el.textContent=`💧 วันละ ${ob.count} ครั้ง — ทุก ~${fmtDur(DAY/Math.max(1,ob.count))}`;
+  else el.textContent=`📅 ทุก ${ob.count} วัน`;
+}
 document.querySelectorAll('#obFreq .option').forEach(b=>{
   b.onclick=()=>{
     document.querySelectorAll('#obFreq .option').forEach(x=>x.classList.remove('selected'));
     b.classList.add('selected'); freqChosen=true;
-    const custom=document.getElementById('obFreqCustom');
-    if(b.dataset.freq==='custom'){ custom.style.display='block'; ob.freqDays=parseInt(custom.value)||4; }
-    else { custom.style.display='none'; ob.freqDays=+b.dataset.freq; }
+    const box=document.getElementById('obCustomBox');
+    if(b.dataset.freq==='custom'){
+      box.style.display='block';
+      ob.freqMode = ob.freqMode || 'days';
+      ob.count = parseInt(document.getElementById('obCount').value) || ob.count || 1;
+      // default unit selection = days
+      document.querySelectorAll('#obCustomBox .pill').forEach(p=>p.classList.toggle('selected', p.dataset.unit===ob.freqMode));
+      obPreview();
+    } else {
+      box.style.display='none'; ob.freqMode='days'; ob.count=+b.dataset.freq;
+    }
   };
 });
-document.getElementById('obFreqCustom').oninput=e=>{ ob.freqDays=Math.max(1,parseInt(e.target.value)||1); };
+document.querySelectorAll('#obCustomBox .pill').forEach(p=>{
+  p.onclick=()=>{
+    document.querySelectorAll('#obCustomBox .pill').forEach(x=>x.classList.remove('selected'));
+    p.classList.add('selected'); ob.freqMode=p.dataset.unit; obPreview();
+  };
+});
+document.getElementById('obCount').oninput=e=>{ ob.count=Math.max(1,parseInt(e.target.value)||1); obPreview(); };
 document.querySelectorAll('#obTimes .pill').forEach(b=>{
   b.onclick=()=>{
     document.querySelectorAll('#obTimes .pill').forEach(x=>x.classList.remove('selected'));
@@ -584,23 +644,23 @@ document.getElementById('obTime').oninput=e=>{
 
 function finishOnboarding(){
   const t=now();
-  state={
-    plant:{
-      id:'plant_'+t,
-      name:ob.name||'น้องใบมิ้นท์',
-      freqDays:ob.freqDays,
-      time:ob.time,
-      lastWateredAt:null,
-      nextWateringAt:firstNext(ob.freqDays, ob.time),
-      heartCount:0,
-      streak:0,
-      character:'sprout',
-      theme:'mint',
-      createdAt:t,
-      lastNotified:0
-    },
-    memories:[]
+  const plant={
+    id:'plant_'+t,
+    name:ob.name||'น้องใบมิ้นท์',
+    freqMode:ob.freqMode||'days',
+    count:ob.count||1,
+    time:ob.time,
+    lastWateredAt:null,
+    nextWateringAt:0,
+    heartCount:0,
+    streak:0,
+    character:'sprout',
+    theme:'mint',
+    createdAt:t,
+    lastNotified:0
   };
+  plant.nextWateringAt=firstNext(plant);
+  state={ plant, memories:[] };
   addMemory('welcome', `Chanita รับ${state.plant.name}เข้าบ้าน 🌱`);
   save();
   enterApp();
@@ -665,11 +725,11 @@ function waterPlant(){
 
   // ---- overwater guard: some plants wilt if watered too soon ----
   if(p.lastWateredAt){
-    const elapsed = t - p.lastWateredAt;
-    const ratio = elapsed / (p.freqDays*DAY);   // 0 = just watered, 1 = due
+    const iv = intervalOf(p);
+    const ratio = (t - p.lastWateredAt) / iv;   // 0 = just watered, 1 = due
     if(ratio < charTol()){
       // too soon → soggy, no heart, gentle warning. recover when safe.
-      p.soggyUntil = p.lastWateredAt + p.freqDays*DAY*charTol();
+      p.soggyUntil = p.lastWateredAt + iv*charTol();
       save(); renderHome();
       // sad little splash, no hearts
       document.getElementById('plantFloat').classList.add('celebrate');
@@ -685,12 +745,12 @@ function waterPlant(){
   // streak logic: continue if watered within ~1.5 cycles, else reset
   if(p.lastWateredAt){
     const gap=t-p.lastWateredAt;
-    if(gap <= p.freqDays*DAY*1.6) p.streak=(p.streak||0)+1;
+    if(gap <= intervalOf(p)*1.6) p.streak=(p.streak||0)+1;
     else p.streak=1;
   } else { p.streak=1; }
 
   p.lastWateredAt=t;
-  p.nextWateringAt=computeNext(t, p.freqDays, p.time);
+  p.nextWateringAt=computeNext(t, p);
   p.heartCount=(p.heartCount||0)+1;
   p.lastNotified=0;
 
@@ -745,27 +805,36 @@ function spawnDrops(){
 /* ============================================================
    MY PLANT form
    ============================================================ */
-function selectFreqUI(scope, freqDays){
-  const root=document.getElementById(scope);
-  let matched=false;
-  root.querySelectorAll('.option').forEach(b=>{
-    const on = b.dataset.freq!=='custom' && +b.dataset.freq===freqDays;
-    b.classList.toggle('selected', on);
-    if(on) matched=true;
+function edPreview(){
+  const el=document.getElementById('edFreqPreview');
+  const unit=document.querySelector('#edCustomBox .pill.selected');
+  const mode=unit?unit.dataset.unit:'days';
+  const n=Math.max(1,parseInt(document.getElementById('edCount').value)||1);
+  el.textContent = mode==='perday'
+    ? `💧 วันละ ${n} ครั้ง — ทุก ~${fmtDur(DAY/n)}`
+    : `📅 ทุก ${n} วัน`;
+}
+function renderEdFreq(p){
+  const box=document.getElementById('edCustomBox');
+  const isPreset = p.freqMode==='days' && [1,2,3].includes(p.count);
+  document.querySelectorAll('#edFreq .option').forEach(b=>{
+    if(b.dataset.freq==='custom') b.classList.toggle('selected', !isPreset);
+    else b.classList.toggle('selected', isPreset && +b.dataset.freq===p.count);
   });
-  const customBtn=root.querySelector('[data-freq="custom"]');
-  const customInput=document.getElementById(scope==='edFreq'?'edFreqCustom':'obFreqCustom');
-  if(!matched){
-    customBtn.classList.add('selected');
-    customInput.style.display='block'; customInput.value=freqDays;
-  } else { customInput.style.display='none'; }
+  if(isPreset){ box.style.display='none'; }
+  else {
+    box.style.display='block';
+    document.getElementById('edCount').value=p.count;
+    document.querySelectorAll('#edCustomBox .pill').forEach(x=>x.classList.toggle('selected', x.dataset.unit===p.freqMode));
+    edPreview();
+  }
 }
 
 function renderPlantForm(){
   const p=state.plant;
   document.getElementById('edName').value=p.name;
   document.getElementById('edTime').value=p.time;
-  selectFreqUI('edFreq', p.freqDays);
+  renderEdFreq(p);
   document.querySelectorAll('#edChar .pill').forEach(b=>b.classList.toggle('selected', b.dataset.char===p.character));
   document.querySelectorAll('#edTheme .pill').forEach(b=>b.classList.toggle('selected', b.dataset.theme===p.theme));
   updateCharHint(p.character);
@@ -776,16 +845,28 @@ function updateCharHint(char){
 }
 
 // wire edit-form interactions once
-let edFreqSel=null;
 document.querySelectorAll('#edFreq .option').forEach(b=>{
   b.onclick=()=>{
     document.querySelectorAll('#edFreq .option').forEach(x=>x.classList.remove('selected'));
     b.classList.add('selected');
-    const ci=document.getElementById('edFreqCustom');
-    if(b.dataset.freq==='custom'){ ci.style.display='block'; }
-    else { ci.style.display='none'; }
+    const box=document.getElementById('edCustomBox');
+    if(b.dataset.freq==='custom'){
+      box.style.display='block';
+      // default unit pill = days if none selected
+      if(!document.querySelector('#edCustomBox .pill.selected'))
+        document.querySelector('#edCustomBox .pill[data-unit="days"]').classList.add('selected');
+      if(!document.getElementById('edCount').value) document.getElementById('edCount').value=4;
+      edPreview();
+    } else { box.style.display='none'; }
   };
 });
+document.querySelectorAll('#edCustomBox .pill').forEach(p=>{
+  p.onclick=()=>{
+    document.querySelectorAll('#edCustomBox .pill').forEach(x=>x.classList.remove('selected'));
+    p.classList.add('selected'); edPreview();
+  };
+});
+document.getElementById('edCount').oninput=edPreview;
 document.querySelectorAll('#edChar .pill').forEach(b=>{
   b.onclick=()=>{
     document.querySelectorAll('#edChar .pill').forEach(x=>x.classList.remove('selected'));
@@ -809,12 +890,16 @@ function savePlant(){
   p.time=document.getElementById('edTime').value||'09:00';
 
   const fb=document.querySelector('#edFreq .option.selected');
-  let freq=1;
   if(fb){
-    if(fb.dataset.freq==='custom') freq=Math.max(1,parseInt(document.getElementById('edFreqCustom').value)||4);
-    else freq=+fb.dataset.freq;
+    if(fb.dataset.freq==='custom'){
+      const unit=document.querySelector('#edCustomBox .pill.selected');
+      p.freqMode = unit ? unit.dataset.unit : 'days';
+      p.count = Math.max(1,parseInt(document.getElementById('edCount').value)||1);
+    } else {
+      p.freqMode='days'; p.count=+fb.dataset.freq;
+    }
   }
-  p.freqDays=freq;
+  delete p.freqDays; // legacy field no longer used
 
   const cb=document.querySelector('#edChar .pill.selected');
   if(cb) p.character=cb.dataset.char;
@@ -823,8 +908,8 @@ function savePlant(){
 
   // recompute next from last watering (or fresh)
   p.nextWateringAt = p.lastWateredAt
-    ? computeNext(p.lastWateredAt, p.freqDays, p.time)
-    : firstNext(p.freqDays, p.time);
+    ? computeNext(p.lastWateredAt, p)
+    : firstNext(p);
 
   applyTheme(p.theme);
   save();
